@@ -8,6 +8,13 @@ compiler/dist/
 
 # Run artifacts (immutable captures/generated apps/validation) — large, not committed
 runs/
+cloned-sites/
+benchmark-results/
+benchmarks/**/results/
+**/.next 2/
+**/.cache/
+**/.turbo/
+**/artifacts/
 
 # Build harness transient inputs (deps reinstalled from package.json/lockfile)
 compiler/.harness/src/

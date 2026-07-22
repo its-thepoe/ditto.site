@@ -2472,12 +2472,44 @@ export function generateViteConfig(entries: Array<{ name: string; html: string }
   const input = entries
     .map((entry) => `      ${JSON.stringify(entry.name)}: fileURLToPath(new URL(${JSON.stringify("./" + entry.html)}, import.meta.url))`)
     .join(",\n");
+  const routeNames = entries
+    .map((entry) => JSON.stringify(viteRoutePathFromHtml(entry.html)))
+    .filter((route) => route !== JSON.stringify("/"))
+    .join(",\n");
   return `import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+function routeRedirects() {
+  const routes = new Set([
+${routeNames}
+  ]);
+  return {
+    name: "ditto-route-redirects",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url ? new URL(req.url, "http://localhost") : null;
+        if (!url || !routes.has(url.pathname) || url.pathname.endsWith("/")) return next();
+        res.statusCode = 302;
+        res.setHeader("Location", url.pathname + "/");
+        res.end();
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url ? new URL(req.url, "http://localhost") : null;
+        if (!url || !routes.has(url.pathname) || url.pathname.endsWith("/")) return next();
+        res.statusCode = 302;
+        res.setHeader("Location", url.pathname + "/");
+        res.end();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  appType: "mpa",
+  plugins: [routeRedirects(), react()],
   build: {
     rollupOptions: {
       input: {
@@ -2487,6 +2519,12 @@ ${input}
   },
 });
 `;
+}
+
+function viteRoutePathFromHtml(html: string): string {
+  const normalized = html.replace(/\\/g, "/").replace(/^\/+/, "");
+  if (normalized === "index.html") return "/";
+  return `/${normalized.replace(/\/index\.html$/i, "").replace(/\.html$/i, "")}`;
 }
 
 // Number of explicit column tracks in a computed `grid-template-columns` value. The capture

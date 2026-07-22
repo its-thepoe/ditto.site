@@ -10,6 +10,7 @@
  * NOT shared across routes (only the on-disk asset cache is, via content-addressing).
  */
 import { basename, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { captureSite, REQUIRED_VIEWPORTS, type CaptureResult } from "../capture/capture.js";
 import { buildIR, type IR } from "../normalize/ir.js";
 import { buildAssetGraph, type AssetGraph } from "../infer/assets.js";
@@ -416,6 +417,6 @@ async function main(): Promise<void> {
   console.log(JSON.stringify({ event: "done", runDir: res.runDir, app: res.appDir }));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }
